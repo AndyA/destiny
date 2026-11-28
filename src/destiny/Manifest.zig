@@ -358,7 +358,7 @@ const ParserContext = struct {
     indexer: *PathIndexer,
 };
 
-fn pathParser(comptime name: []const u8) type {
+fn PathParser(comptime name: []const u8) type {
     return struct {
         pub fn parseField(ctx: ParserContext, object: *Object, field: []const u8) ReadJsonError!void {
             @field(object, name) = try ctx.indexer.index(field);
@@ -366,7 +366,7 @@ fn pathParser(comptime name: []const u8) type {
     };
 }
 
-fn intParser(comptime name: []const u8, comptime base: comptime_int) type {
+fn IntParser(comptime name: []const u8, comptime base: comptime_int) type {
     const FT = @FieldType(Object, name);
     const info = @typeInfo(FT);
     return switch (info) {
@@ -386,7 +386,7 @@ fn intParser(comptime name: []const u8, comptime base: comptime_int) type {
     };
 }
 
-fn timeParser(comptime name: []const u8) type {
+fn TimeParser(comptime name: []const u8) type {
     return struct {
         pub fn parseField(_: ParserContext, object: *Object, field: []const u8) ReadJsonError!void {
             const microseconds = try std.fmt.parseInt(i96, field, 10);
@@ -396,12 +396,12 @@ fn timeParser(comptime name: []const u8) type {
 }
 
 const parsers = .{
-    .path = pathParser("path"),
-    .inode = intParser("inode", 10),
-    .size = intParser("size", 10),
-    .perms = intParser("permissions", 8),
-    .mtime = timeParser("mtime"),
-    .hash = intParser("hash", 16),
+    .path = PathParser("path"),
+    .inode = IntParser("inode", 10),
+    .size = IntParser("size", 10),
+    .perms = IntParser("permissions", 8),
+    .mtime = TimeParser("mtime"),
+    .hash = IntParser("hash", 16),
 };
 
 const FieldMask = blk: {
