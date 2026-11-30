@@ -96,33 +96,49 @@ fn objectMatches(self: *const Self, object: Object, stat: Io.File.Stat) bool {
 }
 
 fn matchInManifest(
-    self: *const Self,
     manifest: *Manifest,
     path: Pathnames.Handle,
-    stat: Io.File.Stat,
+    inode: Io.File.INode,
 ) Error!?Object {
-    if (try manifest.findPathname(path)) |found| {
-        if (self.objectMatches(found, stat))
-            return found;
-    }
-    if (try manifest.findINode(stat.inode)) |found| {
-        if (self.objectMatches(found, stat))
-            return found;
-    }
+    if (try manifest.findPathname(path)) |found|
+        return found;
+    if (try manifest.findINode(inode)) |found|
+        return found;
     return null;
 }
 
 fn matchObject(self: *Self, path: Pathnames.Handle, stat: Io.File.Stat) Error!?Object {
     for (self.search.items) |*manifest| {
-        if (try self.matchInManifest(manifest, path, stat)) |found|
+        if (try matchInManifest(manifest, path, stat.inode)) |found| {
+            if (self.objectMatches(found, stat))
+                return found;
+        }
+    }
+    return null;
+}
+
+fn matchObjectNoEdits(self: *Self, path: Pathnames.Handle, inode: Io.File.INode) Error!?Object {
+    for (self.search.items) |*manifest| {
+        if (try matchInManifest(manifest, path, inode)) |found|
             return found;
     }
     return null;
 }
 
 fn createObject(self: *Self, manifest: *Manifest, item: fi.FileIteratorItem) Error!?Object {
-    if (try manifest.findINode(item.entry.inode)) |found| {
-        var object = found;
+    const args = self.args.kind.args;
+
+    const quick_match = blk: {
+        if (try manifest.findINode(item.entry.inode)) |found|
+            break :blk found;
+        if (!args.edits)
+            if (try self.matchObjectNoEdits(item.entry.path, item.entry.inode)) |found|
+                break :blk found;
+        break :blk null;
+    };
+
+    if (quick_match) |q| {
+        var object = q;
         object.path = item.entry.path;
         return object;
     }
@@ -312,6 +328,11 @@ pub const command: cli.Command = .{
         }),
         .init(.perms, bool, .{
             .help = "Consider permissions when matching.",
+            .default_value = true,
+        }),
+        .init(.edits, bool, .{
+            .help = "Assume that individual files may have changed. " ++
+                "--no-edits trusts filename and inode alone.",
             .default_value = true,
         }),
         .init(.use, []const []const u8, .{
