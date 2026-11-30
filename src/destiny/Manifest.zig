@@ -198,12 +198,12 @@ pub fn findHash(self: *Manifest, hash: u256) AppendError!?Object {
     return null;
 }
 
-pub fn iNodeIter(self: *Manifest, inode: Io.File.INode) AppendError!INodeIndex.ItemIter {
-    return (try self.iNodeIndex()).iterForKey(&self.objects, inode);
-}
-
 pub fn iNodeHandleIter(self: *Manifest, handle: Handle) AppendError!INodeIndex.ItemIter {
     return (try self.iNodeIndex()).iterForHandle(&self.objects, handle);
+}
+
+pub fn iNodeIter(self: *Manifest, inode: Io.File.INode) AppendError!INodeIndex.ItemIter {
+    return (try self.iNodeIndex()).iterForKey(&self.objects, inode);
 }
 
 pub fn hashHandleIter(self: *Manifest, handle: Handle) AppendError!HashIndex.ItemIter {

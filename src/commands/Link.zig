@@ -61,14 +61,16 @@ fn findBestLinkee(self: *Self, gpa: Allocator, manifest: *Manifest, handle: Mani
         }
     };
 
+    // Quickly filter out zero bytes objects and singletons
+    var probe_iter = try manifest.hashHandleIter(handle);
+    if (probe_iter.next().?.size == 0 or probe_iter.next() == null)
+        return null;
+
     var survey: HashMapUnmanaged(Io.File.INode, Item, Manifest.IntContext(Io.File.INode), 80) = .empty;
     defer survey.deinit(gpa);
 
     var item_iter = try manifest.hashHandleIter(handle);
     while (item_iter.next()) |object| {
-        // Don't bother linking zero byte objects
-        if (object.size == 0)
-            return null;
         const slot = try survey.getOrPutContext(gpa, object.inode, .{});
         const depth = self.pathnames.depth(object.path);
         if (slot.found_existing) {
