@@ -7,6 +7,31 @@ const print = std.debug.print;
 const Allocator = std.mem.Allocator;
 const Interned = @import("destiny/Interned.zig");
 const Pathnames = @import("destiny/Pathnames.zig");
+const UTC = @import("destiny/UTC.zig");
+
+pub const std_options: std.Options = .{
+    .logFn = timedLog,
+};
+
+pub fn timedLog(
+    comptime level: std.log.Level,
+    comptime scope: @EnumLiteral(),
+    comptime format: []const u8,
+    args: anytype,
+) void {
+    const io = std.Options.debug_io;
+    const prev = io.swapCancelProtection(.blocked);
+    defer _ = io.swapCancelProtection(prev);
+    var buffer: [64]u8 = undefined;
+    const stderr = std.debug.lockStderr(&buffer).terminal();
+    defer std.debug.unlockStderr();
+    const now: UTC = .fromTimestamp(.now(io, .real));
+
+    stderr.setColor(.cyan) catch {};
+    stderr.writer.print("{f} ", .{now}) catch {};
+    stderr.setColor(.reset) catch {};
+    return std.log.defaultLogFileTerminal(level, scope, format, args, stderr) catch {};
+}
 
 const command_handlers = .{
     .scan = @import("commands/Scan.zig"),
