@@ -35,7 +35,7 @@ pub fn microsecond(self: Self) u20 {
 
 pub fn format(self: Self, writer: *Io.Writer) Io.Writer.Error!void {
     try writer.print(
-        "{d:0>4}-{d:0>2}-{d:0>2}T{d:0>2}:{d:0>2}:{d:0>2}Z",
+        "{d:0>4}-{d:0>2}-{d:0>2}T{d:0>2}:{d:0>2}:{d:0>2}.{d:0>6}Z",
         .{
             self.year,
             self.month,
@@ -43,6 +43,7 @@ pub fn format(self: Self, writer: *Io.Writer) Io.Writer.Error!void {
             self.hour,
             self.minute,
             self.second,
+            self.microsecond(),
         },
     );
 }
