@@ -128,7 +128,7 @@ fn linkFile(self: *Self, gpa: Allocator, dir: Io.Dir, best_path: []const u8, obj
     try dir.rename(tmp_path.items, dir, object_path.items, self.io);
 }
 
-fn linkItem(self: *Self, dir: Io.Dir, manifest: *Manifest, handle: Manifest.Handle) Error!void {
+fn linkHash(self: *Self, dir: Io.Dir, manifest: *Manifest, handle: Manifest.Handle) Error!void {
     var arena: std.heap.ArenaAllocator = .init(self.allocator);
     defer arena.deinit();
     const gpa = arena.allocator();
@@ -162,7 +162,7 @@ fn linkByHash(self: *Self, root: []const u8) Error!void {
 
     var hash_iter = (try manifest.hashIndex()).index.iterator();
     while (hash_iter.next()) |entry| {
-        try self.linkItem(dir, &manifest, entry.value_ptr.*);
+        try self.linkHash(dir, &manifest, entry.value_ptr.*);
     }
 }
 
