@@ -64,7 +64,7 @@ const MacroIter = struct {
                 switch (tok) {
                     .conv => |conv| {
                         if (@hasField(@TypeOf(Macros), conv)) {
-                            assert(!@hasField(@TypeOf(Formatters), conv)); // No shaddowing
+                            assert(!@hasField(@TypeOf(Conversions), conv)); // No shaddowing
                             self.push(.{ .fmt = @field(Macros, conv) });
                             continue :blk;
                         }
@@ -88,9 +88,9 @@ pub fn Strftime(comptime fmt: []const u8) type {
         while (iter.next()) |tok| {
             switch (tok) {
                 .conv => |conv| {
-                    if (!@hasField(@TypeOf(Formatters), conv))
+                    if (!@hasField(@TypeOf(Conversions), conv))
                         @compileError("Unknown strftime format %" ++ conv ++ " in \"" ++ fmt ++ "\"");
-                    const field = @field(Formatters, conv);
+                    const field = @field(Conversions, conv);
                     print_fmt = print_fmt ++ field[0];
                     const field_name = @tagName(field[1]);
                     const field_type = if (@hasField(UTC, field_name))
@@ -115,7 +115,7 @@ pub fn Strftime(comptime fmt: []const u8) type {
         pub fn format(self: @This(), writer: *Io.Writer) Io.Writer.Error!void {
             var payload: spec.Values = undefined;
             inline for (spec.field_convs, 0..) |conv, i| {
-                const field_name = @tagName(@field(Formatters, conv)[1]);
+                const field_name = @tagName(@field(Conversions, conv)[1]);
                 payload[i] = if (@hasField(UTC, field_name))
                     @field(self.utc, field_name)
                 else
@@ -177,7 +177,7 @@ pub fn epochSecond(self: UTC) i64 {
 
 pub const showcase = blk: {
     var fmt: []const u8 = "";
-    for (.{ Formatters, Macros }) |spec| {
+    for (.{ Conversions, Macros }) |spec| {
         for (@typeInfo(@TypeOf(spec)).@"struct".field_names) |name| {
             fmt = fmt ++ "%%" ++ name ++ " = %" ++ name ++ "%n";
         }
@@ -185,7 +185,7 @@ pub const showcase = blk: {
     break :blk fmt[0 .. fmt.len - 2];
 };
 
-const Formatters = .{
+const Conversions = .{
     .Y = .{ "{d:0>4}", .year },
     .y = .{ "{d:0>2}", .shortYear },
     .m = .{ "{d:0>2}", .month },
