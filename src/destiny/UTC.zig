@@ -87,19 +87,22 @@ pub fn Strftime(comptime fmt: []const u8) type {
                 .literal => |lit| print_fmt = print_fmt ++ lit,
             }
         }
-        break :blk .{ .count = count, .print_fmt = print_fmt };
+        break :blk .{
+            .count = count,
+            .print_fmt = print_fmt,
+        };
     };
 
-    const schema = blk: {
+    const fields = blk: {
         var field_types: [spec.count]type = undefined;
-        var field_names: [spec.count][]const u8 = undefined;
+        var field_convs: [spec.count][]const u8 = undefined;
         var iter: TokenIter = .{ .fmt = fmt };
         var pos: usize = 0;
         while (iter.next()) |tok| {
             switch (tok) {
                 .conv => |conv| {
                     field_types[pos] = @field(FormatSpec, conv).@"1";
-                    field_names[pos] = conv;
+                    field_convs[pos] = conv;
                     pos += 1;
                 },
                 .literal => {},
@@ -107,15 +110,15 @@ pub fn Strftime(comptime fmt: []const u8) type {
         }
         break :blk .{
             .Payload = @Tuple(&field_types),
-            .field_names = field_names,
+            .field_convs = field_convs,
         };
     };
 
     return struct {
         utc: Self,
         pub fn format(self: @This(), writer: *Io.Writer) Io.Writer.Error!void {
-            var payload: schema.Payload = undefined;
-            inline for (schema.field_names, 0..) |field, i| {
+            var payload: fields.Payload = undefined;
+            inline for (fields.field_convs, 0..) |field, i| {
                 payload[i] = @field(FormatFns, field)(self.utc);
             }
 
