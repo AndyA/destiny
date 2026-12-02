@@ -75,7 +75,7 @@ const MacroIter = struct {
     }
 };
 
-pub fn Strftime(comptime fmt: []const u8) type {
+fn Strftime(comptime fmt: []const u8) type {
     const spec = blk: {
         var print_fmt: []const u8 = "";
         var field_types: []const type = &.{};
