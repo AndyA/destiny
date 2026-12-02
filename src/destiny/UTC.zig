@@ -26,13 +26,9 @@ const TokenIter = struct {
                     else => .{ .conv = self.fmt[1..2] },
                 };
             },
-            '{' => {
+            '{', '}' => {
                 defer self.fmt = self.fmt[1..];
-                return .{ .literal = "{{" };
-            },
-            '}' => {
-                defer self.fmt = self.fmt[1..];
-                return .{ .literal = "}}" };
+                return .{ .literal = self.fmt[0..1] ++ self.fmt[0..1] };
             },
             else => {
                 const pos = std.mem.findAny(u8, self.fmt, "%{}") orelse self.fmt.len;
