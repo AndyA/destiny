@@ -3,7 +3,9 @@ const Io = std.Io;
 const print = std.debug.print;
 const assert = std.debug.assert;
 
-const FormatToken = union(enum) {
+const UTC = @This();
+
+const Token = union(enum) {
     conv: []const u8,
     literal: []const u8,
 };
@@ -11,7 +13,7 @@ const FormatToken = union(enum) {
 const TokenIter = struct {
     fmt: []const u8,
 
-    pub fn next(self: *@This()) ?FormatToken {
+    pub fn next(self: *@This()) ?Token {
         if (self.fmt.len == 0)
             return null;
 
@@ -56,14 +58,14 @@ const MacroIter = struct {
         self.sp += 1;
     }
 
-    pub fn next(self: *@This()) ?FormatToken {
+    pub fn next(self: *@This()) ?Token {
         blk: while (self.sp > 0) {
             if (self.stack[self.sp - 1].next()) |tok| {
                 switch (tok) {
                     .conv => |conv| {
-                        if (@hasField(@TypeOf(FormatMacros), conv)) {
-                            assert(!@hasField(@TypeOf(FormatSpec), conv)); // No shaddowing
-                            self.push(.{ .fmt = @field(FormatMacros, conv) });
+                        if (@hasField(@TypeOf(Macros), conv)) {
+                            assert(!@hasField(@TypeOf(Formatters), conv)); // No shaddowing
+                            self.push(.{ .fmt = @field(Macros, conv) });
                             continue :blk;
                         }
                     },
@@ -77,35 +79,6 @@ const MacroIter = struct {
     }
 };
 
-const FormatSpec = .{
-    .Y = .{ "{d:0>4}", .year },
-    .y = .{ "{d:0>2}", .shortYear },
-    .m = .{ "{d:0>2}", .month },
-    .d = .{ "{d:0>2}", .day },
-    .H = .{ "{d:0>2}", .hour },
-    .M = .{ "{d:0>2}", .minute },
-    .S = .{ "{d:0>2}", .second },
-    .f = .{ "{d:0>6}", .microsecond },
-    .s = .{ "{d}", .epochSecond },
-};
-
-const FormatMacros = .{
-    .F = "%Y-%m-%d",
-    .T = "%H:%M:%S",
-    .R = "%H:%M",
-    .D = "%m/%d/%y",
-};
-
-pub const showcase = blk: {
-    var fmt: []const u8 = "";
-    for (.{ FormatSpec, FormatMacros }) |spec| {
-        for (@typeInfo(@TypeOf(spec)).@"struct".field_names) |name| {
-            fmt = fmt ++ "%%" ++ name ++ " = %" ++ name ++ "%n";
-        }
-    }
-    break :blk fmt[0 .. fmt.len - 2];
-};
-
 pub fn Strftime(comptime fmt: []const u8) type {
     const spec = blk: {
         var print_fmt: []const u8 = "";
@@ -115,15 +88,15 @@ pub fn Strftime(comptime fmt: []const u8) type {
         while (iter.next()) |tok| {
             switch (tok) {
                 .conv => |conv| {
-                    if (!@hasField(@TypeOf(FormatSpec), conv))
+                    if (!@hasField(@TypeOf(Formatters), conv))
                         @compileError("Unknown strftime format %" ++ conv ++ " in \"" ++ fmt ++ "\"");
-                    const field = @field(FormatSpec, conv);
+                    const field = @field(Formatters, conv);
                     print_fmt = print_fmt ++ field[0];
                     const field_name = @tagName(field[1]);
-                    const field_type = if (@hasField(Self, field_name))
-                        @FieldType(Self, field_name)
+                    const field_type = if (@hasField(UTC, field_name))
+                        @FieldType(UTC, field_name)
                     else
-                        @typeInfo(@TypeOf(@field(Self, field_name))).@"fn".return_type.?;
+                        @typeInfo(@TypeOf(@field(UTC, field_name))).@"fn".return_type.?;
                     field_types = field_types ++ .{field_type};
                     field_convs = field_convs ++ .{conv};
                 },
@@ -132,29 +105,27 @@ pub fn Strftime(comptime fmt: []const u8) type {
         }
         break :blk .{
             .print_fmt = print_fmt,
-            .Payload = @Tuple(field_types),
+            .Values = @Tuple(field_types),
             .field_convs = field_convs,
         };
     };
 
     return struct {
-        utc: Self,
+        utc: UTC,
         pub fn format(self: @This(), writer: *Io.Writer) Io.Writer.Error!void {
-            var payload: spec.Payload = undefined;
+            var payload: spec.Values = undefined;
             inline for (spec.field_convs, 0..) |conv, i| {
-                const field_name = @tagName(@field(FormatSpec, conv)[1]);
-                payload[i] = if (@hasField(Self, field_name))
+                const field_name = @tagName(@field(Formatters, conv)[1]);
+                payload[i] = if (@hasField(UTC, field_name))
                     @field(self.utc, field_name)
                 else
-                    @field(Self, field_name)(self.utc);
+                    @field(UTC, field_name)(self.utc);
             }
 
             try writer.print(spec.print_fmt, payload);
         }
     };
 }
-
-const Self = @This();
 
 ts: Io.Timestamp,
 year: u16,
@@ -165,7 +136,7 @@ minute: u6,
 second: u6,
 nanosecond: u30,
 
-pub fn fromTimestamp(ts: Io.Timestamp) Self {
+pub fn fromTimestamp(ts: Io.Timestamp) UTC {
     const seconds = ts.toSeconds();
     const epoch_seconds: std.time.epoch.EpochSeconds = .{ .secs = @intCast(seconds) };
     const year_and_day: std.time.epoch.YearAndDay = epoch_seconds.getEpochDay().calculateYearDay();
@@ -184,22 +155,51 @@ pub fn fromTimestamp(ts: Io.Timestamp) Self {
     };
 }
 
-pub fn format(self: Self, writer: *Io.Writer) Io.Writer.Error!void {
+pub fn format(self: UTC, writer: *Io.Writer) Io.Writer.Error!void {
     try self.strftime("%FT%T.%fZ").format(writer);
 }
 
-pub fn strftime(self: Self, comptime fmt: []const u8) Strftime(fmt) {
+pub fn strftime(self: UTC, comptime fmt: []const u8) Strftime(fmt) {
     return Strftime(fmt){ .utc = self };
 }
 
-pub fn shortYear(self: Self) u7 {
+pub fn shortYear(self: UTC) u7 {
     return @intCast(self.year % 100);
 }
 
-pub fn microsecond(self: Self) u20 {
+pub fn microsecond(self: UTC) u20 {
     return @intCast(self.nanosecond / std.time.ns_per_us);
 }
 
-pub fn epochSecond(self: Self) i64 {
+pub fn epochSecond(self: UTC) i64 {
     return self.ts.toSeconds();
 }
+
+pub const showcase = blk: {
+    var fmt: []const u8 = "";
+    for (.{ Formatters, Macros }) |spec| {
+        for (@typeInfo(@TypeOf(spec)).@"struct".field_names) |name| {
+            fmt = fmt ++ "%%" ++ name ++ " = %" ++ name ++ "%n";
+        }
+    }
+    break :blk fmt[0 .. fmt.len - 2];
+};
+
+const Formatters = .{
+    .Y = .{ "{d:0>4}", .year },
+    .y = .{ "{d:0>2}", .shortYear },
+    .m = .{ "{d:0>2}", .month },
+    .d = .{ "{d:0>2}", .day },
+    .H = .{ "{d:0>2}", .hour },
+    .M = .{ "{d:0>2}", .minute },
+    .S = .{ "{d:0>2}", .second },
+    .f = .{ "{d:0>6}", .microsecond },
+    .s = .{ "{d}", .epochSecond },
+};
+
+const Macros = .{
+    .F = "%Y-%m-%d",
+    .T = "%H:%M:%S",
+    .R = "%H:%M",
+    .D = "%m/%d/%y",
+};
