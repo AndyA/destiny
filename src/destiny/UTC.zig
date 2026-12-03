@@ -101,7 +101,7 @@ fn Strftime(comptime fmt: []const u8) type {
         }
         break :blk .{
             .print_fmt = print_fmt,
-            .Values = @Tuple(field_types),
+            .Args = @Tuple(field_types),
             .field_convs = field_convs,
         };
     };
@@ -109,16 +109,16 @@ fn Strftime(comptime fmt: []const u8) type {
     return struct {
         utc: UTC,
         pub fn format(self: @This(), writer: *Io.Writer) Io.Writer.Error!void {
-            var payload: spec.Values = undefined;
+            var args: spec.Args = undefined;
             inline for (spec.field_convs, 0..) |conv, i| {
                 const field_name = @tagName(@field(Conversions, conv)[1]);
-                payload[i] = if (@hasField(UTC, field_name))
+                args[i] = if (@hasField(UTC, field_name))
                     @field(self.utc, field_name)
                 else
                     @field(UTC, field_name)(self.utc);
             }
 
-            try writer.print(spec.print_fmt, payload);
+            try writer.print(spec.print_fmt, args);
         }
     };
 }
