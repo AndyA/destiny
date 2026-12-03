@@ -40,17 +40,17 @@ const TokenIter = struct {
 };
 
 const MacroIter = struct {
-    stack: [2]TokenIter = undefined,
+    stack: [3]TokenIter = undefined,
     sp: u2 = 0,
 
     pub fn init(fmt: []const u8) @This() {
         var self: @This() = .{};
-        self.push(.{ .fmt = fmt });
+        self.push(fmt);
         return self;
     }
 
-    fn push(self: *@This(), ti: TokenIter) void {
-        self.stack[self.sp] = ti;
+    fn push(self: *@This(), fmt: []const u8) void {
+        self.stack[self.sp] = .{ .fmt = fmt };
         self.sp += 1;
     }
 
@@ -61,7 +61,7 @@ const MacroIter = struct {
                     .conv => |conv| {
                         if (@hasField(@TypeOf(Macros), conv)) {
                             assert(!@hasField(@TypeOf(Conversions), conv)); // No shadowing
-                            self.push(.{ .fmt = @field(Macros, conv) });
+                            self.push(@field(Macros, conv));
                             continue :blk;
                         }
                     },
@@ -152,7 +152,7 @@ pub fn fromTimestamp(ts: Io.Timestamp) UTC {
 }
 
 pub fn format(self: UTC, writer: *Io.Writer) Io.Writer.Error!void {
-    try self.strftime("%FT%T.%fZ").format(writer);
+    try self.strftime("%@").format(writer);
 }
 
 pub fn strftime(self: UTC, comptime fmt: []const u8) Strftime(fmt) {
@@ -178,7 +178,7 @@ pub const showcase = blk: {
             fmt = fmt ++ "%%" ++ name ++ " = %" ++ name ++ "%n";
         }
     }
-    break :blk fmt[0 .. fmt.len - 2];
+    break :blk fmt ++ "%%%% = %%";
 };
 
 const Conversions = .{
@@ -198,4 +198,5 @@ const Macros = .{
     .T = "%H:%M:%S",
     .R = "%H:%M",
     .D = "%m/%d/%y",
+    .@"@" = "%FT%T.%fZ",
 };
