@@ -60,7 +60,7 @@ const MacroIter = struct {
                 switch (tok) {
                     .conv => |conv| {
                         if (@hasField(@TypeOf(Macros), conv)) {
-                            assert(!@hasField(@TypeOf(Conversions), conv)); // No shaddowing
+                            assert(!@hasField(@TypeOf(Conversions), conv)); // No shadowing
                             self.push(.{ .fmt = @field(Macros, conv) });
                             continue :blk;
                         }
