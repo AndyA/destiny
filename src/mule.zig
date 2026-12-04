@@ -5,6 +5,22 @@ const assert = std.debug.assert;
 
 const UTC = @import("destiny/UTC.zig");
 
+pub fn Optional(comptime T: type) type {
+    const info = @typeInfo(T).@"struct";
+    return blk: {
+        var field_types: []const type = &.{};
+        var field_attrs: []const std.lang.Type.Struct.FieldAttributes = &.{};
+
+        for (info.field_types) |FT| {
+            const OPT = if (@typeInfo(FT) == .optional) FT else ?FT;
+            field_types = field_types ++ .{OPT};
+            const default: OPT = null;
+            const attr: std.lang.Type.Struct.FieldAttributes = .{ .default_value_ptr = &default };
+            field_attrs = field_attrs ++ .{attr};
+        }
+        break :blk @Struct(info.layout, null, info.field_names, field_types, field_attrs);
+    };
+}
 pub const ActorConfig = struct {
     mbox_size: usize = 5,
 };
@@ -72,7 +88,7 @@ pub const SomeActor = Actor(.{}, struct {
 
     pub fn onMessage(self: *Self, message: Message) Error!void {
         _ = self;
-        print("onMessage: {any}\n", .{message});
+        print("SomeActor onMessage: {any}\n", .{message});
     }
 });
 
@@ -90,12 +106,12 @@ pub const OtherActor = Actor(.{}, struct {
 
     pub fn onMessage(self: *Self, message: Message) Error!void {
         _ = self;
-        print("onMessage: {any}\n", .{message});
+        print("OtherActor onMessage: {any}\n", .{message});
     }
 });
 
-pub fn Runtime(comptime ActorTypes: anytype) type {
-    const info = switch (@typeInfo(@TypeOf(ActorTypes))) {
+pub fn Runtime(comptime ActorTypes: type) type {
+    const info = switch (@typeInfo(ActorTypes)) {
         else => @compileError("ActorTypes must be a struct"),
         .@"struct" => |s| s,
     };
@@ -120,22 +136,20 @@ pub fn Runtime(comptime ActorTypes: anytype) type {
         actors: infra.Actors = .{},
 
         fn ActorType(comptime actor: @EnumLiteral()) type {
-            return @field(ActorTypes, @tagName(actor));
+            return @FieldType(ActorTypes, @tagName(actor));
         }
 
-        fn getActorByName(self: *Self, comptime actor: []const u8) @field(ActorTypes, actor) {
-            if (&@field(self.actors, actor)) |*act|
-                return act;
-            const A = ActorType(actor);
+        fn getActorByName(self: *Self, comptime actor: []const u8) *@FieldType(ActorTypes, actor) {
+            if (@field(self.actors, actor) != null)
+                return &(@field(self.actors, actor)).?;
+            const A = @FieldType(ActorTypes, actor);
             var ctx: A.Context = undefined;
             const ctx_info = @typeInfo(A.Context).@"struct";
             inline for (ctx_info.field_names) |name| {
                 @field(ctx, name) = self.getActorByName(name);
             }
             @field(self.actors, actor) = .init(ctx);
-            if (&@field(self.actors, actor)) |*act|
-                return act;
-            unreachable;
+            return &(@field(self.actors, actor)).?;
         }
 
         pub fn getActor(self: *Self, comptime actor: @EnumLiteral()) *ActorType(actor) {
@@ -144,14 +158,17 @@ pub fn Runtime(comptime ActorTypes: anytype) type {
     };
 }
 
-const App = Runtime(.{
-    .some = SomeActor,
-    .other = OtherActor,
+const App = Runtime(struct {
+    some: SomeActor,
+    other: OtherActor,
 });
+
+const Record = struct { lo: u32, hi: u32 };
+const MaybeRecord = Optional(Record);
 
 pub fn main(_: std.process.Init) !void {
     var app: App = .{};
-    var actor = app.getActor(.some);
+    var actor = app.getActor(.other);
     actor.post(.{ .id = 1 });
     actor.post(.{ .id = 2 });
     while (actor.hasMail())
