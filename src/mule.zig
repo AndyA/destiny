@@ -21,6 +21,42 @@ pub fn Optional(comptime T: type) type {
         break :blk @Struct(info.layout, null, info.field_names, field_types, field_attrs);
     };
 }
+
+const Callback = fn (ctx: *anyopaque) anyerror!void;
+
+const Scheduler = struct {
+    const Self = @This();
+    const Slot = struct {
+        cb: *const Callback,
+        ctx: *anyopaque,
+    };
+
+    slots: [10]Slot = undefined,
+    head: usize = 0,
+    used: usize = 0,
+
+    pub fn schedule(self: *Self, cb: *const Callback, ctx: *anyopaque) void {
+        var pos = self.head + self.used;
+        if (pos > self.slots.len)
+            pos -= self.slots.len;
+        self.slots[pos] = .{ .cb = cb, .ctx = ctx };
+        self.used += 1;
+    }
+
+    pub fn poll(self: *Self) anyerror!void {
+        if (self.used != 0) {
+            defer {
+                self.head += 1;
+                if (self.head == self.slots.len)
+                    self.head = 0;
+                self.used -= 1;
+            }
+            const slot = self.slots[self.head];
+            try slot.cb(slot.ctx);
+        }
+    }
+};
+
 pub const ActorConfig = struct {
     mbox_size: usize = 5,
 };
@@ -37,14 +73,14 @@ pub fn Actor(comptime config: ActorConfig, comptime Worker: type) type {
         mbox_head: usize = 0,
         mbox_used: usize = 0,
         worker: Worker,
+        scheduler: *Scheduler,
 
-        pub fn init(ctx: Context) Self {
-            return .{ .worker = .init(ctx) };
+        pub fn init(scheduler: *Scheduler, ctx: Context) Self {
+            return .{ .worker = .init(ctx), .scheduler = scheduler };
         }
 
         fn schedule(self: *Self) void {
-            _ = self;
-            print("schedule!\n", .{});
+            self.scheduler.schedule(poll, self);
         }
 
         pub fn hasMail(self: Self) bool {
@@ -61,7 +97,8 @@ pub fn Actor(comptime config: ActorConfig, comptime Worker: type) type {
             if (self.mbox_used == 1) self.schedule();
         }
 
-        pub fn poll(self: *Self) Worker.Error!void {
+        fn poll(ctx: *anyopaque) Worker.Error!void {
+            var self: *Self = @ptrCast(@alignCast(ctx));
             if (self.mbox_used != 0) {
                 defer {
                     self.mbox_head += 1;
@@ -82,7 +119,8 @@ pub const SomeActor = Actor(.{}, struct {
     pub const Error = error{Nop};
     pub const Context = struct {};
 
-    pub fn init(_: Context) Self {
+    pub fn init(ctx: Context) Self {
+        print("SomeActor init {any}\n", .{ctx});
         return .{};
     }
 
@@ -100,13 +138,16 @@ pub const OtherActor = Actor(.{}, struct {
         some: *SomeActor,
     };
 
-    pub fn init(_: Context) Self {
-        return .{};
+    ctx: Context,
+
+    pub fn init(ctx: Context) Self {
+        print("OtherActor init {any}\n", .{ctx});
+        return .{ .ctx = ctx };
     }
 
     pub fn onMessage(self: *Self, message: Message) Error!void {
-        _ = self;
         print("OtherActor onMessage: {any}\n", .{message});
+        self.ctx.some.post(.{ .id = message.id + 7 });
     }
 });
 
@@ -134,6 +175,7 @@ pub fn Runtime(comptime ActorTypes: type) type {
         const Self = @This();
 
         actors: infra.Actors = .{},
+        scheduler: Scheduler = .{},
 
         fn ActorType(comptime actor: @EnumLiteral()) type {
             return @FieldType(ActorTypes, @tagName(actor));
@@ -141,15 +183,15 @@ pub fn Runtime(comptime ActorTypes: type) type {
 
         fn getActorByName(self: *Self, comptime actor: []const u8) *@FieldType(ActorTypes, actor) {
             if (@field(self.actors, actor) != null)
-                return &(@field(self.actors, actor)).?;
+                return &(@field(self.actors, actor).?);
             const A = @FieldType(ActorTypes, actor);
             var ctx: A.Context = undefined;
             const ctx_info = @typeInfo(A.Context).@"struct";
             inline for (ctx_info.field_names) |name| {
                 @field(ctx, name) = self.getActorByName(name);
             }
-            @field(self.actors, actor) = .init(ctx);
-            return &(@field(self.actors, actor)).?;
+            @field(self.actors, actor) = .init(&self.scheduler, ctx);
+            return &(@field(self.actors, actor).?);
         }
 
         pub fn getActor(self: *Self, comptime actor: @EnumLiteral()) *ActorType(actor) {
@@ -171,8 +213,8 @@ pub fn main(_: std.process.Init) !void {
     var actor = app.getActor(.other);
     actor.post(.{ .id = 1 });
     actor.post(.{ .id = 2 });
-    while (actor.hasMail())
-        try actor.poll();
+    while (app.scheduler.used != 0)
+        try app.scheduler.poll();
 }
 
 test {
