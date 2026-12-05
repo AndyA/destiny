@@ -49,7 +49,7 @@ fn fmtPath(self: *Self, path: Pathnames.Handle) PathWriter.Fmt {
 }
 
 pub fn run(self: *Self) Error!void {
-    var manifests: std.ArrayListUnmanaged(Manifest) = .empty;
+    var manifests: std.ArrayList(Manifest) = .empty;
     defer {
         for (manifests.items) |*manifest|
             manifest.deinit();
