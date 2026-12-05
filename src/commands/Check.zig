@@ -102,8 +102,8 @@ pub fn run(self: *Self) Error!void {
             var count: usize = 0;
             while (iter.next()) |item| {
                 const inode = item.key_ptr.*;
-                var inodes = try manifest.iNodeIter(inode);
-                while (inodes.next()) |object| {
+                var obj_iter = try manifest.iNodeIter(inode);
+                while (obj_iter.next()) |object| {
                     if (object.inode != inode) {
                         std.log.err("Bad inode", .{});
                         return;
@@ -120,8 +120,8 @@ pub fn run(self: *Self) Error!void {
             var count: usize = 0;
             while (iter.next()) |item| {
                 const hash = item.key_ptr.*;
-                var hashes = try manifest.hashIter(hash);
-                while (hashes.next()) |object| {
+                var obj_iter = try manifest.hashIter(hash);
+                while (obj_iter.next()) |object| {
                     if (object.hash != hash) {
                         std.log.err("Bad hash", .{});
                         return;
