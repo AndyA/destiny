@@ -37,6 +37,7 @@ const command_handlers = .{
     .scan = @import("commands/Scan.zig"),
     .link = @import("commands/Link.zig"),
     .launder = @import("commands/Launder.zig"),
+    .check = @import("commands/Check.zig"),
 };
 
 const subcommands = blk: {

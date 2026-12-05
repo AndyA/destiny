@@ -119,6 +119,7 @@ fn matchObject(self: *Self, path: Pathnames.Handle, stat: Io.File.Stat) Error!?O
 
 fn createObject(self: *Self, manifest: *Manifest, item: fi.FileIteratorItem) Error!?Object {
     if (try manifest.findINode(item.entry.inode)) |found| {
+        assert(found.inode == item.entry.inode);
         var object = found;
         object.path = item.entry.path;
         return object;
