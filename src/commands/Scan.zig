@@ -130,7 +130,7 @@ fn createObject(self: *Self, manifest: *Manifest, item: fi.FileIteratorItem) Err
     }
 
     const name = self.pathnames.int.get(item.entry.name);
-    const file = item.dir.openFile(self.io, name, .{ .mode = .read_only }) catch |err| switch (err) {
+    const file = item.dir.openFile(self.io, name, .{}) catch |err| switch (err) {
         error.FileNotFound => return null,
         else => return err,
     };
