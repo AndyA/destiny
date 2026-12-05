@@ -65,8 +65,12 @@ pub fn run(self: *Self) Error!void {
 
         var manifest: Manifest = .init(self.allocator, self.pathnames);
         defer manifest.deinit();
+
+        std.log.info("  Reading " ++ K.MANIFEST, .{});
         try manifest.load(self.io, dir, K.MANIFEST);
+        std.log.info("  Writing MANIFEST.CHECK.json", .{});
         try manifest.save(self.io, dir, "MANIFEST.CHECK.json");
+        std.log.info("  Laundered", .{});
     }
 }
 
