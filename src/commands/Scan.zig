@@ -118,11 +118,15 @@ fn matchObject(self: *Self, path: Pathnames.Handle, stat: Io.File.Stat) Error!?O
 }
 
 fn createObject(self: *Self, manifest: *Manifest, item: fi.FileIteratorItem) Error!?Object {
-    if (try manifest.findINode(item.entry.inode)) |found| {
-        assert(found.inode == item.entry.inode);
-        var object = found;
-        object.path = item.entry.path;
-        return object;
+    const args = self.args.kind.args;
+
+    if (args.@"trust-inodes") {
+        if (try manifest.findINode(item.entry.inode)) |found| {
+            assert(found.inode == item.entry.inode);
+            var object = found;
+            object.path = item.entry.path;
+            return object;
+        }
     }
 
     const name = self.pathnames.int.get(item.entry.name);
@@ -310,6 +314,10 @@ pub const command: cli.Command = .{
         }),
         .init(.perms, bool, .{
             .help = "Consider permissions when matching.",
+            .default_value = true,
+        }),
+        .init(.@"trust-inodes", bool, .{
+            .help = "Trust inode matches from earlier in current scan.",
             .default_value = true,
         }),
         .init(.use, []const []const u8, .{
