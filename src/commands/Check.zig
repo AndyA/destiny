@@ -62,7 +62,6 @@ pub fn run(self: *Self) Error!void {
         const openOptions: Io.Dir.OpenOptions = .{
             .follow_symlinks = false,
         };
-        std.log.info("Checking {s}", .{root});
         const dir: Io.Dir = blk: {
             if (std.fs.path.isAbsolute(root))
                 break :blk try Io.Dir.openDirAbsolute(self.io, root, openOptions);
