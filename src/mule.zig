@@ -5,16 +5,16 @@ const assert = std.debug.assert;
 
 const UTC = @import("destiny/UTC.zig");
 
-pub fn Optional(comptime T: type) type {
+pub fn AllOptional(comptime T: type) type {
     const info = @typeInfo(T).@"struct";
     return blk: {
         var field_types: []const type = &.{};
         var field_attrs: []const std.lang.Type.Struct.FieldAttributes = &.{};
 
         for (info.field_types) |FT| {
-            const OPT = if (@typeInfo(FT) == .optional) FT else ?FT;
-            field_types = field_types ++ .{OPT};
-            const default: OPT = null;
+            const Opt = if (@typeInfo(FT) == .optional) FT else ?FT;
+            field_types = field_types ++ .{Opt};
+            const default: Opt = null;
             const attr: std.lang.Type.Struct.FieldAttributes = .{ .default_value_ptr = &default };
             field_attrs = field_attrs ++ .{attr};
         }
@@ -83,10 +83,6 @@ pub fn Actor(comptime config: ActorConfig, comptime Worker: type) type {
             self.scheduler.schedule(poll, self);
         }
 
-        pub fn hasMail(self: Self) bool {
-            return self.mbox_used != 0;
-        }
-
         pub fn post(self: *Self, message: Message) void {
             assert(self.mbox_used < config.mbox_size);
             var pos = self.mbox_head + self.mbox_used;
@@ -107,79 +103,55 @@ pub fn Actor(comptime config: ActorConfig, comptime Worker: type) type {
                     self.mbox_used -= 1;
                 }
                 try self.worker.onMessage(self.mbox[self.mbox_head]);
-                if (self.hasMail()) self.schedule();
+                if (self.mbox_used != 0) self.schedule();
             }
         }
     };
 }
 
-pub const SomeActor = Actor(.{}, struct {
+pub const One = Actor(.{}, struct {
     const Self = @This();
     pub const Message = struct { id: u64 = 0 };
     pub const Error = error{Nop};
     pub const Context = struct {};
 
     pub fn init(ctx: Context) Self {
-        print("SomeActor init {any}\n", .{ctx});
+        print("One init {any}\n", .{ctx});
         return .{};
     }
 
-    pub fn onMessage(self: *Self, message: Message) Error!void {
-        _ = self;
-        print("SomeActor onMessage: {any}\n", .{message});
+    pub fn onMessage(_: *Self, message: Message) Error!void {
+        print("One onMessage: {any}\n", .{message});
     }
 });
 
-pub const OtherActor = Actor(.{}, struct {
+pub const Two = Actor(.{}, struct {
     const Self = @This();
-    pub const Message = struct { id: u64 = 0 };
+    pub const Message = struct { id: u64 = 0, two: bool = true };
     pub const Error = error{Nop};
     pub const Context = struct {
-        some: *SomeActor,
+        one: *One,
     };
 
     ctx: Context,
 
     pub fn init(ctx: Context) Self {
-        print("OtherActor init {any}\n", .{ctx});
+        print("Two init {any}\n", .{ctx});
         return .{ .ctx = ctx };
     }
 
     pub fn onMessage(self: *Self, message: Message) Error!void {
-        print("OtherActor onMessage: {any}\n", .{message});
-        self.ctx.some.post(.{ .id = message.id + 7 });
+        print("Two onMessage: {any}\n", .{message});
+        self.ctx.one.post(.{ .id = message.id + 7 });
     }
 });
 
 pub fn Runtime(comptime ActorTypes: type) type {
-    const info = switch (@typeInfo(ActorTypes)) {
-        else => @compileError("ActorTypes must be a struct"),
-        .@"struct" => |s| s,
-    };
-
-    const infra = blk: {
-        var field_types: []const type = &.{};
-        var field_attrs: []const std.lang.Type.Struct.FieldAttributes = &.{};
-        for (info.field_types) |FT| {
-            const default: ?FT = null;
-            const attr: std.lang.Type.Struct.FieldAttributes = .{ .default_value_ptr = &default };
-            field_types = field_types ++ .{?FT};
-            field_attrs = field_attrs ++ .{attr};
-        }
-        break :blk .{
-            .Actors = @Struct(.auto, null, info.field_names, field_types, field_attrs),
-        };
-    };
-
     return struct {
         const Self = @This();
 
-        actors: infra.Actors = .{},
+        actors: AllOptional(ActorTypes) = .{},
         scheduler: Scheduler = .{},
-
-        fn ActorType(comptime actor: @EnumLiteral()) type {
-            return @FieldType(ActorTypes, @tagName(actor));
-        }
 
         fn getActorByName(self: *Self, comptime actor: []const u8) *@FieldType(ActorTypes, actor) {
             if (@field(self.actors, actor) != null)
@@ -187,34 +159,39 @@ pub fn Runtime(comptime ActorTypes: type) type {
             const A = @FieldType(ActorTypes, actor);
             var ctx: A.Context = undefined;
             const ctx_info = @typeInfo(A.Context).@"struct";
-            inline for (ctx_info.field_names) |name| {
+            inline for (ctx_info.field_names) |name|
                 @field(ctx, name) = self.getActorByName(name);
-            }
             @field(self.actors, actor) = .init(&self.scheduler, ctx);
             return &(@field(self.actors, actor).?);
+        }
+
+        fn ActorType(comptime actor: @EnumLiteral()) type {
+            return @FieldType(ActorTypes, @tagName(actor));
         }
 
         pub fn getActor(self: *Self, comptime actor: @EnumLiteral()) *ActorType(actor) {
             return self.getActorByName(@tagName(actor));
         }
+
+        pub fn run(self: *Self) anyerror!void {
+            while (self.scheduler.used != 0)
+                try self.scheduler.poll();
+        }
     };
 }
 
 const App = Runtime(struct {
-    some: SomeActor,
-    other: OtherActor,
+    one: One,
+    two: Two,
 });
-
-const Record = struct { lo: u32, hi: u32 };
-const MaybeRecord = Optional(Record);
 
 pub fn main(_: std.process.Init) !void {
     var app: App = .{};
-    var actor = app.getActor(.other);
+    var actor = app.getActor(.two);
     actor.post(.{ .id = 1 });
     actor.post(.{ .id = 2 });
-    while (app.scheduler.used != 0)
-        try app.scheduler.poll();
+    actor.post(.{ .id = 3 });
+    try app.run();
 }
 
 test {
