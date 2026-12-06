@@ -25,7 +25,7 @@
 {"path":"tmp/bug/checked.txt","inode":"631153621","size":"1908","perms":"100644","mtime":"1796480889000000","hash":"eb9cd48003bc8912aa2642359e47112efc3c8f09096afbbf2317d336ca26015d"}
 {"path":"tmp/bug/files.txt","inode":"631080827","size":"166117","perms":"100644","mtime":"1796468907000000","hash":"a6555e32606aa2cb2ee4bb405e9440a01813169361fb71c0efab77da0913d13c"}
 {"path":"tmp/bug/link.log","inode":"631080832","size":"177289","perms":"100644","mtime":"1796468868000000","hash":"0d410f47376ef847aabfaf167c3ea9f36b0ba2d2792231610133c5c6d290106b"}
-{"path":"tmp/bug/manifests.duckdb","inode":"631155672","size":"1181757440","perms":"100644","mtime":"1796491847032187","hash":"8f241e43e52b2d4185c3b29f5f61afab4b9905fe0a41cc6c777015a0e3ced7e1"}
+{"path":"tmp/bug/manifests.duckdb","inode":"631269740","size":"1181757440","perms":"100644","mtime":"1796551205086449","hash":"8f241e43e52b2d4185c3b29f5f61afab4b9905fe0a41cc6c777015a0e3ced7e1"}
 {"path":"tmp/bug/pyproject.toml","inode":"631153999","size":"364","perms":"100644","mtime":"1796490991032142","hash":"4f3307ecea2f2c1f187cdd7ac06864b0c877bc4ed39032844c33eec744e7b7f7"}
 {"path":"tmp/bug/scripts/check.sh","inode":"631080825","size":"223","perms":"100755","mtime":"1796467469000000","hash":"54a30e8deab43cd60262042151c67574c849cbb12ae53f5366ce634367517474"}
 {"path":"tmp/bug/scripts/extract.py","inode":"631080826","size":"236","perms":"100644","mtime":"1796490964271437","hash":"7228ed6de2e1466e7af605b36bcce868874fc03e56b7c121119e67f5bbd42a73"}
