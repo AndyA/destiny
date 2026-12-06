@@ -229,7 +229,7 @@ fn findNestedManifests(self: *Self, dir: Io.Dir) Error!void {
         self.pathnames,
         dir,
         .{},
-        .{ .max_depth = args.@"search-depth" },
+        .{ .max_depth = args.@"search-depth" + 1 },
     );
     defer iter.deinit();
 
@@ -321,14 +321,14 @@ pub const command: cli.Command = .{
             .default_value = true,
         }),
         .init(.use, []const []const u8, .{
-            .help = "Additional place to look for matches.",
+            .help = "Additional place to look for matches. May be specified more than once.",
             .count = .unlimited,
             .default_value = &.{},
             .short = 'u',
         }),
         .init(.@"search-depth", usize, .{
             .help = "Max directory depth when searching for existing manifests.",
-            .default_value = 1,
+            .default_value = 0,
             .short = 'd',
         }),
         .init(.snapshot, bool, .{

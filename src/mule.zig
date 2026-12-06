@@ -3,7 +3,13 @@ const Io = std.Io;
 const print = std.debug.print;
 const assert = std.debug.assert;
 
-const UTC = @import("destiny/UTC.zig");
+// Messages are defined outside actors.
+// An actor has
+//   * a message type it can handle
+//   * a list of actors it can send messages to
+//
+// A message may allow replies - which allow an actor to send a reply to
+// another actor it wouldn't otherwise be able to send to.
 
 pub fn AllOptional(comptime T: type) type {
     const info = @typeInfo(T).@"struct";
