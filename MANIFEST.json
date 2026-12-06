@@ -4,7 +4,7 @@
 {"path":"src/commands/Check.zig","inode":"631111110","size":"4707","perms":"100644","mtime":"1796485802062199","hash":"4ff12ee7335dbb303797e8c4212d7e8df3eabe99d1faa3edcc93b61b88597dbf"}
 {"path":"src/commands/Launder.zig","inode":"631099743","size":"2795","perms":"100644","mtime":"1796480614562774","hash":"6cfafaeabbc588d13992b00379a04d28e961e8757f4095a933097c096aba307b"}
 {"path":"src/commands/Link.zig","inode":"630560648","size":"6392","perms":"100644","mtime":"1796240153420450","hash":"a7d954279c4ac9660d16bbe89729a131841b969a745242ad4efcf208840c0665"}
-{"path":"src/commands/Scan.zig","inode":"631169061","size":"10572","perms":"100644","mtime":"1796497636443246","hash":"64c05794a7370e553e1bc9ab293965898c8440ce3f2ed18287751c4cc51c99c1"}
+{"path":"src/commands/Scan.zig","inode":"631169061","size":"10588","perms":"100644","mtime":"1796550009749321","hash":"0b3cfb6f7bd2629ce66bbf3f5558664f72e949bdd82e5922081fffee4aae6e7d"}
 {"path":"src/destiny/Interned.zig","inode":"629361357","size":"2523","perms":"100644","mtime":"1795819547565982","hash":"35d198e5931acfef726da2175449f0496fd3d86dfdcd1c9958f526515621f34e"}
 {"path":"src/destiny/Manifest.zig","inode":"631169062","size":"19113","perms":"100644","mtime":"1796497636443924","hash":"4ee16c2e5886863cdfbf3c362a1b2f5bfe5e2354cc711c03280ffbaa283d7c72"}
 {"path":"src/destiny/Object.zig","inode":"631169063","size":"237","perms":"100644","mtime":"1796497636444171","hash":"a1805bf44859eded2ac8790392641d43c446476b2ddb05ee507f94f27782c17d"}
@@ -34,7 +34,7 @@
 {"path":"tmp/bug/sums.json","inode":"631081055","size":"357027","perms":"100644","mtime":"1796470512673164","hash":"7436701bce7110052dd856f9924a2f3ddce28f4aaaa2e0a3a98abda957060590"}
 {"path":"tmp/bug/sums.txt","inode":"631080833","size":"314353","perms":"100644","mtime":"1796469068000000","hash":"500319477244599c3bc167c94c497efd1b6610029482dba714c9fa4e40e267a5"}
 {"path":"tmp/bug/uv.lock","inode":"631154349","size":"2868","perms":"100644","mtime":"1796490991038529","hash":"4682e10c0921b134bca60db47624e00b5b454d5346b824aabb5d576059da9507"}
-{"path":"zig-out/bin/destiny","inode":"631169091","size":"663960","perms":"100755","mtime":"1796497644191829","hash":"242fb1966fa996be89d7d854040042b0304b7e9e398d47989608592b15aa3c1c"}
+{"path":"zig-out/bin/destiny","inode":"631266035","size":"663960","perms":"100755","mtime":"1796550018162852","hash":"c032cde39bb3b8160da8285dcbfeecb1644885667dbc1c6f2e46132757abd8c4"}
 {"path":"zig-out/bin/mule","inode":"631146302","size":"414440","perms":"100755","mtime":"1796486893761470","hash":"12b6e7813f01b429bfffcf6be808f7207489f19f2d26322f411326e9f80b3bb9"}
 {"path":"zig-pkg/cli-0.1.0-bYY-q8pUAQCC9Xvil9d9KRsJodFc2u6bA_UX8y_b5A0f/LICENSE","inode":"627706762","size":"1067","perms":"100644","mtime":"1795020019222506","hash":"667adbc5a624bc8a80b22e79e19c99c50998c796ba836e08f42b7febd436f465"}
 {"path":"zig-pkg/cli-0.1.0-bYY-q8pUAQCC9Xvil9d9KRsJodFc2u6bA_UX8y_b5A0f/build.zig","inode":"627706763","size":"1430","perms":"100644","mtime":"1795020019222653","hash":"89ab02d77efc958a804dcd17fc330ea831aa4abc33c1863bcc8078cb0b97164b"}
