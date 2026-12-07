@@ -462,8 +462,7 @@ pub fn readJsonBelow(self: *Manifest, io_reader: *Io.Reader, root: Pathnames.Han
                             });
                             continue :obj;
                         }
-                    }
-                    std.log.err("Unknown field: {s}", .{field});
+                    } else std.log.err("Unknown field: {s}", .{field});
                     return error.SyntaxError;
                 },
                 else => return error.SyntaxError,
