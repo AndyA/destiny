@@ -22,9 +22,25 @@ const Hello = struct {
     id: u16,
 };
 
+const Howdy = struct {
+    pub fn sayHello(_: @This(), who: []const u8) void {
+        print("Howdy {s}\n", .{who});
+    }
+};
+
+fn Greet(comptime greeting: []const u8) type {
+    return struct {
+        pub fn sayHello(_: @This(), who: []const u8) void {
+            print(greeting ++ " {s}\n", .{who});
+        }
+    };
+}
+
 const Greetee = union(enum) {
     cheers: Cheers,
     hello: Hello,
+    howdy: Howdy,
+    welcome: Greet("Welcome"),
 
     pub fn sayHello(self: @This(), who: []const u8) void {
         switch (self) {
@@ -42,11 +58,15 @@ pub fn main(_: std.process.Init) !void {
     const greetees: []const Greetee = &.{
         .{ .cheers = .{ .id = 99 } },
         .{ .hello = .{ .id = 9999 } },
+        .{ .howdy = .{} },
+        .{ .welcome = .{} },
     };
 
     const names: []const []const u8 = &.{
         "Graham",
         "Mr Pizz!",
+        "stranger",
+        "friend",
     };
 
     for (greetees, names) |greetee, name| {
