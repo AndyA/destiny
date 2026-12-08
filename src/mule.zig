@@ -41,6 +41,7 @@ const Greetee = union(enum) {
     hello: Hello,
     howdy: Howdy,
     welcome: Greet("Welcome"),
+    goodbye: Greet("Goodbye"),
 
     pub fn sayHello(self: @This(), who: []const u8) void {
         switch (self) {
@@ -60,6 +61,7 @@ pub fn main(_: std.process.Init) !void {
         .{ .hello = .{ .id = 9999 } },
         .{ .howdy = .{} },
         .{ .welcome = .{} },
+        .{ .goodbye = .{} },
     };
 
     const names: []const []const u8 = &.{
@@ -67,6 +69,7 @@ pub fn main(_: std.process.Init) !void {
         "Mr Pizz!",
         "stranger",
         "friend",
+        "Mr Chipps",
     };
 
     for (greetees, names) |greetee, name| {
