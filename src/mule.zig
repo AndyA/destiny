@@ -13,12 +13,12 @@ fn greeter(comptime greeting: []const u8) fn (self: anytype, who: []const u8) vo
 }
 
 const Cheers = struct {
-    const sayHello = greeter("Cheers");
+    pub const sayHello = greeter("Cheers");
     id: u8,
 };
 
 const Hello = struct {
-    const sayHello = greeter("Hello");
+    pub const sayHello = greeter("Hello");
     id: u16,
 };
 
