@@ -59,10 +59,10 @@ pub fn run(self: *Self) Error!void {
     const args = self.args.kind.args;
 
     for (args.dir) |root| {
-        const openOptions: Io.Dir.OpenOptions = .{
-            .follow_symlinks = false,
-        };
         const dir: Io.Dir = blk: {
+            const openOptions: Io.Dir.OpenOptions = .{
+                .follow_symlinks = false,
+            };
             if (std.fs.path.isAbsolute(root))
                 break :blk try Io.Dir.openDirAbsolute(self.io, root, openOptions);
             break :blk try Io.Dir.cwd().openDir(self.io, root, openOptions);
