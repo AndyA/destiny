@@ -13,23 +13,28 @@ pub const ROOT: Handle = @fromBackingInt(0);
 pub const PathElement = struct {
     parent: Handle,
     name: Interned.Handle,
+};
 
-    pub fn hash(self: @This()) u64 {
+const Context = struct {
+    p: *const Pathnames,
+
+    pub fn hash(self: @This(), handle: Handle) u64 {
         var hasher: std.hash.Wyhash = .init(0);
-        std.hash.autoHash(&hasher, self);
+        std.hash.autoHash(&hasher, self.p.get(handle));
         return hasher.final();
     }
 
-    pub fn eql(self: @This(), other: @This()) bool {
-        return self.parent == other.parent and
-            self.name == other.name;
+    pub fn eql(self: @This(), a: Handle, b: Handle) bool {
+        const elt_a = self.p.get(a);
+        const elt_b = self.p.get(b);
+        return elt_a.parent == elt_b.parent and elt_a.name == elt_b.name;
     }
 };
 
 allocator: Allocator,
 int: *Interned,
 paths: std.ArrayList(PathElement) = .empty,
-seen: std.hash_map.HashMapUnmanaged(Handle, void, Pathnames, 80) = .empty,
+seen: std.hash_map.HashMapUnmanaged(Handle, void, Context, 80) = .empty,
 
 pub fn init(allocator: Allocator, int: *Interned) Allocator.Error!Pathnames {
     var self: Pathnames = .{ .allocator = allocator, .int = int };
@@ -41,14 +46,6 @@ pub fn init(allocator: Allocator, int: *Interned) Allocator.Error!Pathnames {
 pub fn deinit(self: *Pathnames) void {
     self.paths.deinit(self.allocator);
     self.seen.deinit(self.allocator);
-}
-
-pub fn hash(self: *const Pathnames, handle: Handle) u64 {
-    return self.get(handle).hash();
-}
-
-pub fn eql(self: *const Pathnames, a: Handle, b: Handle) bool {
-    return self.get(a).eql(self.get(b));
 }
 
 pub fn get(self: *const Pathnames, handle: Handle) PathElement {
@@ -75,7 +72,7 @@ pub fn internHandle(self: *Pathnames, parent: Handle, name: Interned.Handle) All
 
     try self.paths.append(self.allocator, .{ .name = name, .parent = parent });
 
-    const slot = try self.seen.getOrPutContext(self.allocator, handle, self.*);
+    const slot = try self.seen.getOrPutContext(self.allocator, handle, .{ .p = self });
     if (slot.found_existing)
         self.paths.items.len = paths_limit;
 
