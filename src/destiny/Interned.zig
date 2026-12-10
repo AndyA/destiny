@@ -58,7 +58,7 @@ pub fn internSlice(self: *Interned, str: []const u8) Allocator.Error!Handle {
     return slot.key_ptr.*;
 }
 
-pub fn get(self: *const Interned, handle: Handle) []const u8 {
+pub fn get(self: Interned, handle: Handle) []const u8 {
     const id = @backingInt(handle);
     assert(id != 0);
     const ix = self.index.items;
