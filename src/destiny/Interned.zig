@@ -24,11 +24,11 @@ pub fn deinit(self: *Interned) void {
     self.seen.deinit(self.allocator);
 }
 
-pub fn hash(self: *const Interned, value: Handle) u64 {
+pub fn hash(self: Interned, value: Handle) u64 {
     return std.hash.Wyhash.hash(0, self.get(value));
 }
 
-pub fn eql(self: *const Interned, a: Handle, b: Handle) bool {
+pub fn eql(self: Interned, a: Handle, b: Handle) bool {
     return std.mem.eql(u8, self.get(a), self.get(b));
 }
 

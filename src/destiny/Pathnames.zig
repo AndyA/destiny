@@ -58,8 +58,7 @@ pub fn get(self: *const Pathnames, handle: Handle) PathElement {
 pub fn depth(self: *const Pathnames, handle: Handle) usize {
     var dep: usize = 0;
     var current = handle;
-    while (current != ROOT) {
-        current = self.get(current).parent;
+    while (current != ROOT) : (current = self.get(current).parent) {
         dep += 1;
     }
     return dep;
