@@ -7,10 +7,22 @@ const Interned = @This();
 
 pub const Handle = enum(u32) { _ };
 
+const Context = struct {
+    i: *const Interned,
+
+    pub fn hash(self: @This(), value: Handle) u64 {
+        return std.hash.Wyhash.hash(0, self.i.get(value));
+    }
+
+    pub fn eql(self: @This(), a: Handle, b: Handle) bool {
+        return std.mem.eql(u8, self.i.get(a), self.i.get(b));
+    }
+};
+
 allocator: Allocator,
 text: std.ArrayList(u8) = .empty,
 index: std.ArrayList(u32) = .empty,
-seen: std.hash_map.HashMapUnmanaged(Handle, void, Interned, 80) = .empty,
+seen: std.hash_map.HashMapUnmanaged(Handle, void, Context, 80) = .empty,
 
 pub fn init(allocator: Allocator) Allocator.Error!Interned {
     var self: Interned = .{ .allocator = allocator };
@@ -22,14 +34,6 @@ pub fn deinit(self: *Interned) void {
     self.text.deinit(self.allocator);
     self.index.deinit(self.allocator);
     self.seen.deinit(self.allocator);
-}
-
-pub fn hash(self: Interned, value: Handle) u64 {
-    return std.hash.Wyhash.hash(0, self.get(value));
-}
-
-pub fn eql(self: Interned, a: Handle, b: Handle) bool {
-    return std.mem.eql(u8, self.get(a), self.get(b));
 }
 
 pub fn internSlice(self: *Interned, str: []const u8) Allocator.Error!Handle {
@@ -46,7 +50,7 @@ pub fn internSlice(self: *Interned, str: []const u8) Allocator.Error!Handle {
     const slot = try self.seen.getOrPutContext(
         self.allocator,
         @fromBackingInt(@intCast(index_limit)),
-        self.*,
+        .{ .i = self },
     );
 
     if (slot.found_existing) {
