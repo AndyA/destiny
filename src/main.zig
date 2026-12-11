@@ -96,4 +96,5 @@ pub fn main(init: std.process.Init) !void {
 
 test {
     std.testing.refAllDecls(@This());
+    _ = @import("destiny/UTC.zig");
 }

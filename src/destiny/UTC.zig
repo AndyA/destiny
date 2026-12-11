@@ -200,3 +200,67 @@ const Macros = .{
     .D = "%m/%d/%y",
     .@"@" = "%FT%T.%fZ",
 };
+
+test UTC {
+    const epoch: UTC = .fromTimestamp(.fromNanoseconds(0));
+    const dec2026: UTC = .fromTimestamp(.fromNanoseconds(1_797_004_268_123_456_789));
+    {
+        var buf: [256]u8 = undefined;
+        var writer: Io.Writer = .fixed(&buf);
+        try writer.print("{f}", .{epoch});
+        try writer.flush();
+        try std.testing.expectEqualDeep("1970-01-01T00:00:00.000000Z", writer.buffered());
+    }
+    {
+        var buf: [256]u8 = undefined;
+        var writer: Io.Writer = .fixed(&buf);
+        try writer.print("{f}", .{dec2026});
+        try writer.flush();
+        try std.testing.expectEqualDeep("2026-12-11T15:51:08.123456Z", writer.buffered());
+    }
+}
+
+test strftime {
+    const times = .{
+        .epoch = UTC.fromTimestamp(.fromNanoseconds(0)),
+        .dec2026 = UTC.fromTimestamp(.fromNanoseconds(1_797_004_268_123_456_789)),
+    };
+
+    const cases = .{
+        .{ .format = "%Y", .want = .{ .epoch = "1970", .dec2026 = "2026" } },
+        .{ .format = "%y", .want = .{ .epoch = "70", .dec2026 = "26" } },
+        .{ .format = "%m", .want = .{ .epoch = "01", .dec2026 = "12" } },
+        .{ .format = "%d", .want = .{ .epoch = "01", .dec2026 = "11" } },
+        .{ .format = "%H", .want = .{ .epoch = "00", .dec2026 = "15" } },
+        .{ .format = "%M", .want = .{ .epoch = "00", .dec2026 = "51" } },
+        .{ .format = "%S", .want = .{ .epoch = "00", .dec2026 = "08" } },
+        .{ .format = "%f", .want = .{ .epoch = "000000", .dec2026 = "123456" } },
+        .{ .format = "%s", .want = .{ .epoch = "0", .dec2026 = "1797004268" } },
+        .{ .format = "%F", .want = .{ .epoch = "1970-01-01", .dec2026 = "2026-12-11" } },
+        .{ .format = "%T", .want = .{ .epoch = "00:00:00", .dec2026 = "15:51:08" } },
+        .{ .format = "%R", .want = .{ .epoch = "00:00", .dec2026 = "15:51" } },
+        .{ .format = "%D", .want = .{ .epoch = "01/01/70", .dec2026 = "12/11/26" } },
+        .{ .format = "%@", .want = .{
+            .epoch = "1970-01-01T00:00:00.000000Z",
+            .dec2026 = "2026-12-11T15:51:08.123456Z",
+        } },
+        .{ .format = "{%%{%F}%%}", .want = .{
+            .epoch = "{%{1970-01-01}%}",
+            .dec2026 = "{%{2026-12-11}%}",
+        } },
+        .{ .format = "100%% {A}", .want = .{
+            .epoch = "100% {A}",
+            .dec2026 = "100% {A}",
+        } },
+    };
+
+    inline for (cases) |case| {
+        inline for (@typeInfo(@TypeOf(case.want)).@"struct".field_names) |name| {
+            var buf: [256]u8 = undefined;
+            var writer: Io.Writer = .fixed(&buf);
+            try writer.print("{f}", .{@field(times, name).strftime(case.format)});
+            try writer.flush();
+            try std.testing.expectEqualDeep(@field(case.want, name), writer.buffered());
+        }
+    }
+}
